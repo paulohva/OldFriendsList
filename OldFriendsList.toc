@@ -18,12 +18,14 @@ Data.lua
 Guild.lua
 Notify.lua
 Comm.lua
+History.lua
 Presence.lua
 BattleNet.lua
 Menus.lua
 Mail.lua
 UI\Row.xml
 UI\MainFrame.lua
+UI\HistoryFrame.lua
 UI\SocialTab.lua
 UI\SocialRow.xml
 UI\SocialList.lua

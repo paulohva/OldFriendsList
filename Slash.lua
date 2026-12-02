@@ -162,6 +162,7 @@ local function Diag()
 	Item("keys", "O: " .. tostring(GetBindingAction(ns.SOCIAL_KEY)) .. ", Shift-O: " .. tostring(GetBindingAction(ns.DEFAULT_KEY)))
 	Item("name links", ns.UI.LinkInfo())
 	Item("offline friends", s.showOffline == false and "hidden" or "shown")
+	Item("chat history", OnOff(s.chatHistory) .. (", %d friends (this character)"):format(ns.History.Count()))
 	Item("debug", OnOff(s.debug))
 	for _, line in ipairs(UI.SocialIconInfo()) do Item("tab", line) end
 

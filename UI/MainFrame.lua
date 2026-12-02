@@ -610,6 +610,10 @@ local function OpenRowMenu(row)
 		AddGuildInvite(root, key, Data.status[key] == "online")
 		root:CreateButton(G("WHO", "Who"), function() Actions.Who(key) end)
 		root:CreateButton(G("SET_NOTE", "Set Note"), function() Actions.SetNote(key) end)
+		-- (only with the option on: off, the item isn't there at all)
+		if ns.db.settings.chatHistory then
+			root:CreateButton(L["Chat History"], function() UI.ShowHistory(key) end)
+		end
 		root:CreateDivider()
 		root:CreateButton(G("REMOVE_FRIEND", "Remove Friend"), function() Actions.Remove(key) end)
 	end)
