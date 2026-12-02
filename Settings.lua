@@ -295,6 +295,12 @@ local function Build()
 		Options.showOfflineSetting = AddCheckbox("showOffline", L["Show offline friends"],
 			L["Show friends who are offline in the list, in the Social window and in the separate window."], RefreshBothLists)
 	end)
+	Try(AddCheckbox, "chatHistory", L["Chat history"],
+		L["Keep the whispers you exchange with friends on your list (the last 200 per friend, for each of your characters). Right-click a friend to see them."],
+		function()
+			-- off: nothing more is kept and the window closes (what was kept stays)
+			if not ns.db.settings.chatHistory and ns.UI and ns.UI.HideHistory then ns.UI.HideHistory() end
+		end)
 
 	Try(AddWindowSection, layout)
 

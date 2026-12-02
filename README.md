@@ -21,6 +21,9 @@ It works with any character, whether or not they use the addon.
   option.
 - **One-click actions.** Double-click a friend to whisper them; use the buttons or the right-click
   menu to **Invite**, **Invite to Guild**, **Who**, **Set Note** or **Remove**.
+- **Chat history (optional).** Turn it on in the options and the whispers with friends on your
+  list are kept (the last 200 per friend, for each of your characters): right-click a friend and
+  choose **Chat History**.
 - **Login and logout notifications.** A chat line and a sound when a friend comes online, a line
   when they go offline.
 - **Shortcut and options.** **Shift-O** opens the list. The gear in the window (or `/ofl config`)

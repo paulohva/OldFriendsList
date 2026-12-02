@@ -33,6 +33,7 @@ local DEFAULTS = {
 	notifyBNet = false,      -- chat lines for Battle.net friends not on the list (opt-in, in the options; see BattleNet.ShouldNotify)
 	mailNames = true,        -- Old Friends List names in the mail's "To:" suggestions (1.1.0)
 	showOffline = true,      -- lists (Social window and separate window): offline friends shown (1.3.0)
+	chatHistory = false,     -- whispers with friends on the list kept, per character (1.4.0, opt-in)
 	superDebug = false,      -- /ofl enablesuperdebug (1.3.1): taint log + Lua errors, set again at each login
 	-- (superDebugAll: "all", also the debug messages in chat; superDebugBefore: the player's own
 	-- scriptErrors / taintLog / debug, put back when it's turned off)
@@ -299,6 +300,7 @@ ns.On("ADDON_LOADED", function(name)
 		db.version = 5
 	end
 	db.friends = db.friends or {}
+	db.history = db.history or {}   -- [my character][friend] = whispers (History.lua)
 	db.settings = db.settings or {}
 	for k, v in pairs(DEFAULTS) do
 		if db.settings[k] == nil then db.settings[k] = v end

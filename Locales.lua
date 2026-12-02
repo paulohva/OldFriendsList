@@ -97,6 +97,14 @@ if locale == "ptBR" then
 	L["Show friends who are offline in the list, in the Social window and in the separate window."] =
 		"Mostra os amigos offline na lista, na janela de Amigos e na janela separada."
 	L["No friends online."] = "Nenhum amigo online."
+	L["Chat history"] = "Histórico de conversas"
+	L["Keep the whispers you exchange with friends on your list (the last 200 per friend, for each of your characters). Right-click a friend to see them."] =
+		"Guarda os sussurros que você troca com os amigos da lista (os últimos 200 por amigo, para cada personagem seu). Clique com o botão direito num amigo para ver."
+	L["Chat History"] = "Histórico de conversas"
+	L["Chat with %s"] = "Conversa com %s"
+	L["No whispers with %s yet."] = "Nenhum sussurro com %s ainda."
+	L["Clear"] = "Limpar"
+	L["Clear your chat history with %s?"] = "Apagar o histórico de conversas com %s?"
 	L["Show each friend's level, class and zone under their name. Turn it off to show only names."] =
 		"Mostra o nível, a classe e a zona de cada amigo debaixo do nome. Desligado, mostra só os nomes."
 	L["Class colors"] = "Cores de classe"

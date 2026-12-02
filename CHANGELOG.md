@@ -4,6 +4,14 @@ All notable changes to Old Friends List are listed here.
 
 ## Unreleased
 
+## 1.4.0
+
+- **New: chat history** (off by default; Options > General > **Chat history**). Keeps the whispers
+  you exchange with friends on your list, the last 200 per friend, for each of your characters.
+  Right-click a friend > **Chat History** opens them in a window of their own, with a **Clear**
+  button. Removing a friend from the list removes their history. Whispers the game hides from
+  addons (in instances or in combat) aren't kept.
+
 ## 1.3.3
 
 - **New:** right-click a friend: **Invite to Guild**, when you're in a guild and your rank can
