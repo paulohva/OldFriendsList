@@ -36,7 +36,27 @@ local function Resolve(contextData)
 	return Data.Normalize(name)
 end
 
-local function Modify(_, root, contextData)
+-- A menu opened over one of Blizzard's scrolling lists (Battle.net friends in the Social window, the
+-- guild and community rosters) turns that list's scrolling off and back on when it closes. Picking
+-- one of our items makes that close run as addon code, so the list (its cards, then the menu's
+-- Whisper and the chat, and C_BattleNet.SearchFriends) stayed tainted until /reload. There our items
+-- keep the menu open instead: closing it yourself (Esc, a click elsewhere) is the game's own (1.4.1).
+local function OverScrollList(owner)
+	local region, depth = owner, 0
+	while region and depth < 40 do
+		if region.isScrollController then return true end
+		region = region.GetParent and region:GetParent() or nil
+		depth = depth + 1
+	end
+	return false
+end
+
+-- what our item's callback returns: keep the menu open over a scrolling list, else the usual close
+local function Response(owner)
+	if MenuResponse and MenuResponse.Open and OverScrollList(owner) then return MenuResponse.Open end
+end
+
+local function Modify(owner, root, contextData)
 	local key, info = Resolve(contextData)
 	if not key or key == Data.MyKey() then return end
 	local myFaction = Data.MyFaction()
@@ -55,6 +75,7 @@ local function Modify(_, root, contextData)
 		root:CreateButton(L["Remove from Old Friends List"], function()
 			Data.Remove(key)
 			ns.Print(L["Removed %s."], Data.Display(key))
+			return Response(owner)
 		end)
 	else
 		root:CreateButton(L["Add to Old Friends List"], function()
@@ -64,6 +85,7 @@ local function Modify(_, root, contextData)
 			else
 				ns.Print(err)
 			end
+			return Response(owner)
 		end)
 	end
 end
@@ -90,7 +112,7 @@ local function BNetCharacter(contextData)
 	return key and BattleNet.Get(key) or nil
 end
 
-local function ModifyBNet(_, root, contextData)
+local function ModifyBNet(owner, root, contextData)
 	local entry = BNetCharacter(contextData)
 	if not entry or entry.key == Data.MyKey() then return end
 	if Data.Has(entry.key) then
@@ -98,6 +120,7 @@ local function ModifyBNet(_, root, contextData)
 		root:CreateButton(L["Remove %s from Old Friends List"]:format(entry.key), function()
 			Data.Remove(entry.key)
 			ns.Print(L["Removed %s."], Data.Display(entry.key))
+			return Response(owner)
 		end)
 		return
 	end
@@ -111,6 +134,7 @@ local function ModifyBNet(_, root, contextData)
 		else
 			ns.Print(err)
 		end
+		return Response(owner)
 	end)
 end
 
@@ -128,3 +152,4 @@ ns.Listen("DB_READY", function()
 end)
 
 Menus.ModifyBNet = ModifyBNet   -- (for tests)
+Menus.OverScrollList, Menus.Response = OverScrollList, Response
