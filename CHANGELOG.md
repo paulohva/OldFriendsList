@@ -4,6 +4,20 @@ All notable changes to Old Friends List are listed here.
 
 ## Unreleased
 
+## 1.4.1
+
+- **Fix:** **Add to Old Friends List** / **Remove** in the right-click menu of a Battle.net friend
+  in the Social window (O), or of someone in the guild or community lists, left that list blocked
+  until /reload: Battle.net friends could vanish from the Social window ("The game blocked an
+  action (SearchFriends())") and Whisper from those menus left the chat blocked. In those menus
+  the menu now stays open after adding or removing: close it with Esc or a click elsewhere.
+- **Fix:** in the Social window (O), adding a friend to the Old Friends List, or selecting a
+  Battle.net friend and then an Old Friends List friend, could empty the Battle.net list ("The game
+  blocked an action (SearchFriends())") and make Whisper from a Battle.net friend's menu leave the
+  chat blocked, until /reload. Blizzard's list now resizes on its own under the Old Friends List
+  group, and its selection is left alone, so a friend selected in each list can stay lit until you
+  click another.
+
 ## 1.4.0
 
 - **New: chat history** (off by default; Options > General > **Chat history**). Keeps the whispers

@@ -50,6 +50,7 @@ local list            -- SocialUIFrame.FriendsList
 local section, header
 local scrollBox, scrollBar, view                 -- two scrolls: our group's own scroll list
 local viewport, viewportBar, content, holder     -- one scroll: our scroll box, its bar, what it scrolls
+local slot                                       -- one scroll: the place Blizzard's list fills (in content)
 local rows = {}                                  -- one scroll: our cards (plain frames)
 local engaged         -- one scroll: Blizzard's list is inside our scroll box right now
 local pending         -- one scroll: a change waits for the end of combat
@@ -183,15 +184,11 @@ local function SetSelectedKey(key)
 	end
 end
 
--- One selected card in the whole window: Blizzard's selection is cleared when one of ours gets
--- selected. (Its own ClearSelections writes "not selected" into its cards until its list rebuilds;
--- only a click on its cards reads that, and runs nothing protected. Checked with taintLog 2.)
-local function ClearBlizzardSelection()
-	local behavior = list and list.selectionBehavior
-	if not (behavior and behavior.HasSelection and behavior.ClearSelections) then return end
-	local ok, has = pcall(behavior.HasSelection, behavior)
-	if ok and has then pcall(behavior.ClearSelections, behavior) end
-end
+-- Blizzard's selection is never touched from here: clearing it from addon code left its
+-- `selections` tainted, and its list then read them on every refresh, so C_BattleNet.SearchFriends
+-- was forbidden (Battle.net friends gone from the Social window) and its menu's Whisper tainted the
+-- chat, until /reload (1.4.1; the taint log doesn't show table fields: issecurevariable did).
+-- Selecting one of Blizzard's still clears ours (the post-hook on its ToggleSelect).
 
 local function InitRow(row, elementData)
 	local key = elementData and elementData.key
@@ -220,7 +217,6 @@ local function InitRow(row, elementData)
 				return
 			end
 			SetSelectedKey((selectedKey ~= self.key) and self.key or nil)
-			if selectedKey then ClearBlizzardSelection() end
 			self.armed = UI.ArmWhisper(self, UI.WhisperLinkTarget(self.key))
 		end)
 		row:SetScript("OnDoubleClick", function(self)
@@ -378,15 +374,18 @@ local function SyncHeights()
 	if not engaged then return end
 	if Locked() then pending = true return end
 	local extent = BlizzardExtent() or math.ceil(viewport:GetHeight())
-	local box = list.ScrollBox
+	-- Only our slot is moved and sized; Blizzard's list fills it (anchored once, in Engage).
+	-- Sizing Blizzard's list directly made it rebuild its cards inside this (addon) code, so
+	-- their data was tainted and its Whisper tainted the chat; following the slot, it resizes
+	-- in the game's own layout pass instead (1.4.1).
 	if lastTop ~= sectionHeight then
-		box:ClearAllPoints()
-		box:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -sectionHeight)
-		box:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, -sectionHeight)
+		slot:ClearAllPoints()
+		slot:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -sectionHeight)
+		slot:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, -sectionHeight)
 		lastTop = sectionHeight
 	end
 	if lastExtent ~= extent then
-		box:SetHeight(extent)
+		slot:SetHeight(extent)
 		lastExtent = extent
 	end
 	content:SetHeight(sectionHeight + extent)
@@ -415,6 +414,9 @@ local function Engage()
 	if bar then original.barParent, original.barLevel = bar:GetParent(), bar:GetFrameLevel() end
 	box:SetParent(content)
 	box:EnableMouseWheel(false)   -- the wheel goes to our scroll box, which scrolls both
+	box:ClearAllPoints()
+	box:SetPoint("TOPLEFT", slot, "TOPLEFT")
+	box:SetPoint("BOTTOMRIGHT", slot, "BOTTOMRIGHT")
 	if bar then bar:SetParent(holder) end
 	lastTop, lastExtent = nil, nil
 	viewport:Show()
@@ -704,6 +706,11 @@ local function BuildSingleScroll()
 	content = CreateFrame("Frame", nil, viewport)
 	content.scrollable = true
 	content:SetHeight(1)
+	-- where Blizzard's list sits, under our group (SyncHeights moves and sizes it)
+	slot = CreateFrame("Frame", nil, content)
+	slot:SetPoint("TOPLEFT", content, "TOPLEFT")
+	slot:SetPoint("TOPRIGHT", content, "TOPRIGHT")
+	slot:SetHeight(1)
 
 	section = CreateFrame("Frame", nil, content)
 	section:SetPoint("TOPLEFT")
