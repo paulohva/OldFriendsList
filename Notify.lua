@@ -17,14 +17,15 @@ local function SystemColor()
 	return 1, 1, 0
 end
 
--- clickable [Name] like the game's own player links
-local function PlayerLink(key)
+-- clickable [Name] like the game's own player links; `alt`: [Name (Alt)], to the alt
+local function PlayerLink(key, alt)
 	local display = Data.Display(key)
 	local f = Data.Get(key)
 	local c = f and Data.ClassColor(f.class)
 	local text = display
 	if c and c.WrapTextInColorCode then text = c:WrapTextInColorCode(display) end
-	return ("|Hplayer:%s|h[%s]|h"):format(key, text)
+	if alt then text = text .. " (" .. alt .. ")" end
+	return ("|Hplayer:%s|h[%s]|h"):format(alt or key, text)
 end
 Notify.PlayerLink = PlayerLink
 
@@ -51,21 +52,35 @@ end
 -- the game's own "|Hplayer:%s|h[%s]|h has come online." (already in the client's language).
 -- A friend in your guild, with the game's guild member alert on, already gets that line
 -- and the game's sound: nothing from us then (there's no separate option for that sound).
+-- On one of their shared characters (Alts.lua): [Friend (Alt)], the link to the alt (like the
+-- game's Battle.net lines, with the character after the name).
+local function OnAlt(key)
+	return ns.Alts and ns.Alts.onAlt[key]
+end
+
+-- the character the line is about (the guild alert, if any, is about that one)
+local function GuildAnnounces(key)
+	local alt = OnAlt(key)
+	return ns.Guild.Announces(key) or (alt and ns.Guild.Announces(alt)) or false
+end
+
 function Notify.Online(key)
 	if not ns.db.settings.notifyOnline then return end
-	if ns.Guild.Announces(key) then
+	if GuildAnnounces(key) then
 		ns.Debug("%s: login left to the guild alert", key)
 		return
 	end
+	local alt = OnAlt(key)
 	local blizzard = Blizzard("ERR_FRIEND_ONLINE_SS", 2)
 	if blizzard then
 		local f = Data.Get(key)
 		local c = f and Data.ClassColor(f.class)
 		local display = Data.Display(key)
 		if c and c.WrapTextInColorCode then display = c:WrapTextInColorCode(display) end
-		SystemLine(blizzard:format(key, display))
+		if alt then display = display .. " (" .. alt .. ")" end
+		SystemLine(blizzard:format(alt or key, display))
 	else
-		SystemLine(ns.L["%s has come online."]:format(PlayerLink(key)))
+		SystemLine(ns.L["%s has come online."]:format(PlayerLink(key, alt)))
 	end
 	PlayOnlineSound()
 end
@@ -73,12 +88,12 @@ end
 -- the game's own "%s has gone offline."
 function Notify.Offline(key)
 	if not ns.db.settings.notifyOffline then return end
-	if ns.Guild.Announces(key) then
+	if GuildAnnounces(key) then
 		ns.Debug("%s: offline line left to the guild alert", key)
 		return
 	end
 	local blizzard = Blizzard("ERR_FRIEND_OFFLINE_S", 1)
-	SystemLine((blizzard or ns.L["%s has gone offline."]):format(PlayerLink(key)))
+	SystemLine((blizzard or ns.L["%s has gone offline."]):format(PlayerLink(key, OnAlt(key))))
 end
 
 --------------------------------------------------------------------------------

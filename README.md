@@ -45,6 +45,9 @@ It works with any character, whether or not they use the addon.
   options or to hide the button. Optionally, a tab in the game's Social window (O) opens it too.
 - **Better with friends.** Friends who also run Old Friends List show up instantly and share
   their level, class and zone.
+- **Share your alts (optional).** Two friends on each other's lists who both turn on **Share my
+  alts** see each other's other characters: a friend shows as online on an alt ("Online as ..."),
+  whispers and invites go to that character, and the right-click menu can add it to your list.
 
 ## Languages
 
@@ -111,8 +114,9 @@ remembered.
 
 The only data the addon sends is the invisible check message and, between two players who both
 use the addon, their class, level and zone. Your zone is sent only to people who are on *your*
-list, and you can turn that off in the options. Everything else stays in your local saved
-variables.
+list, and you can turn that off in the options. With **Share my alts** on (off by default), the
+names of your other characters on the same faction go to friends on your list who share theirs
+too. Everything else stays in your local saved variables.
 
 ## Contributing
 

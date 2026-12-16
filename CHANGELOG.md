@@ -4,6 +4,12 @@ All notable changes to Old Friends List are listed here.
 
 ## Unreleased
 
+## 1.5.0
+
+- **New: share your alts** (off by default; Options > General > **Share my alts**). Friends on
+  each other's lists who both turn it on see each other's other characters, and see each other
+  online on an alt. Right-click a friend on an alt to add that character to your list.
+
 ## 1.4.1
 
 - **Fix:** **Add to Old Friends List** / **Remove** in the right-click menu of a Battle.net friend

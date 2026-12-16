@@ -45,6 +45,7 @@ local function Advanced()
 	Line("offline on|off", L["\"has gone offline\" messages"])
 	Line("sound on|off", L["login sound"])
 	Line("zone on|off", L["share your zone with friends who use the addon"])
+	Line("alts on|off", L["share your alts with friends who share theirs"])
 	Line("interval " .. L["<seconds>"], L["how often each friend is checked (15-300)"])
 	Line("minimap", L["show or hide the minimap button"])
 	Line("setup", L["show the first-time setup again"])
@@ -62,6 +63,7 @@ local function Config()
 		L["offline messages"], OnOff(s.notifyOffline), L["sound"], OnOff(s.sound)))
 	print(("  %s: %s   %s: %ds   debug: %s"):format(L["share zone with friends"], OnOff(s.shareZone),
 		L["check interval"], s.pingInterval, OnOff(s.debug)))
+	print(("  %s: %s"):format(L["share alts"], OnOff(s.shareAlts)))
 	print(("  %s: %s"):format(L["offline friends in the lists"], OnOff(s.showOffline ~= false)))
 	print(("  %s: %s"):format(L["key to open the list"], ns.Options.KeyText() or L["none (set one with /ofl config)"]))
 	local paused = Presence.PausedReason()
@@ -77,7 +79,12 @@ local function List()
 		local f = Data.Get(key)
 		local st = Data.status[key]
 		local line
-		if st == "online" then
+		local alt = st == "online" and ns.Alts.onAlt[key]
+		if alt then
+			-- (on one of their shared characters)
+			local info = ns.Alts.altInfo[key]
+			line = "|cff20ff20" .. L["Online as %s"]:format(alt) .. "|r" .. (info and info.zone and (" - " .. info.zone) or "")
+		elseif st == "online" then
 			line = "|cff20ff20" .. L["online"] .. "|r" .. (f.lastZone and (" - " .. f.lastZone) or "")
 		elseif st == "offline" then
 			local ago = Data.Ago(f.lastSeen)
@@ -163,6 +170,8 @@ local function Diag()
 	Item("name links", ns.UI.LinkInfo())
 	Item("offline friends", s.showOffline == false and "hidden" or "shown")
 	Item("chat history", OnOff(s.chatHistory) .. (", %d friends (this character)"):format(ns.History.Count()))
+	local mine, sharing = ns.Alts.Counts()
+	Item("share alts", OnOff(s.shareAlts) .. (", %d of my characters known, %d friends sharing theirs"):format(mine, sharing))
 	Item("debug", OnOff(s.debug))
 	for _, line in ipairs(UI.SocialIconInfo()) do Item("tab", line) end
 
@@ -262,6 +271,10 @@ SlashCmdList.OLDFRIENDSLIST = function(input)
 		SetToggle("sound", L["sound"], rest)
 	elseif cmd == "zone" then
 		SetToggle("shareZone", L["share zone with friends"], rest)
+	elseif cmd == "alts" then
+		local was = ns.db.settings.shareAlts
+		SetToggle("shareAlts", L["share alts"], rest)
+		if ns.db.settings.shareAlts ~= was then ns.Alts.SettingChanged() end
 	elseif cmd == "showoffline" then
 		local arg = rest:lower()
 		local show

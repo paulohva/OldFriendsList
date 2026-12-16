@@ -21,6 +21,7 @@ local DEFAULTS = {
 	sound = true,
 	pingInterval = 30,       -- seconds between checks of the same friend
 	shareZone = true,        -- tell friends who also use the addon where you are
+	shareAlts = false,       -- exchange the account's characters with friends who share theirs (1.5.0, opt-in; Alts.lua)
 	showDetails = true,      -- list: level, class and zone under each name
 	classColors = false,     -- names in class colors (list, tooltips, chat)
 	socialIcon = false,      -- icon in the game's Social window that opens the list (opt-in)

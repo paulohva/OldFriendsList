@@ -291,6 +291,9 @@ local function Build()
 	Try(AddMinimapCheckbox)
 	Try(AddCheckbox, "shareZone", L["Share my zone"],
 		L["Tell friends who also use Old Friends List which zone you're in. Only people on your own list get it."])
+	Try(AddCheckbox, "shareAlts", L["Share my alts"],
+		L["Share your other characters with friends on your list who also share theirs (both need Old Friends List). They see you online when you play an alt, and you see theirs."],
+		function() ns.Alts.SettingChanged() end)
 	Try(function()
 		Options.showOfflineSetting = AddCheckbox("showOffline", L["Show offline friends"],
 			L["Show friends who are offline in the list, in the Social window and in the separate window."], RefreshBothLists)

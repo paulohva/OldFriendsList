@@ -90,6 +90,8 @@ local function HandleNotFound(msg, lineID)
 		ns.Debug("%s is offline%s", key, not ours and " (from your own whisper)" or late and " (late answer)" or "")
 	elseif key then
 		pending[key] = nil
+		-- (one of a friend's shared characters: they left it)
+		if ns.Alts then ns.Alts.NotFound(key) end
 	end
 	return ours
 end
@@ -161,7 +163,18 @@ local function NextFriend(now)
 			end
 		end
 	end
-	return online or offline
+	if online or offline then return online or offline end
+	-- nobody due: the shared characters of offline friends (Alts.lua), oldest check first, so
+	-- someone who logs in on one after the friend went offline is found too
+	local alt, altAt
+	for _, key in ipairs(ns.Alts and ns.Alts.ToCheck(Data.Visible()) or {}) do
+		if not pending[key] then
+			local at = lastCheck[key]
+			if not at then return key end
+			if now - at >= interval and (not altAt or at < altAt) then alt, altAt = key, at end
+		end
+	end
+	return alt
 end
 Presence.NextFriend = NextFriend   -- (for tests)
 Presence.lastCheck = lastCheck
@@ -187,7 +200,10 @@ local function Tick()
 		local limit = confirming[key] and CONFIRM_TIMEOUT or TIMEOUT
 		if now - at >= limit then
 			pending[key] = nil
-			if Data.Has(key) and Data.status[key] == "offline" and not confirming[key] then
+			-- (or one of a friend's shared characters: Alts.lua)
+			local owner = not Data.Has(key) and ns.Alts and ns.Alts.FriendOf(key)
+			local friend = Data.Has(key) and key or owner
+			if friend and Data.status[friend] == "offline" and not confirming[key] then
 				confirming[key] = true
 				lastCheck[key] = nil   -- (pinged again on the next tick)
 				ns.Debug("%s: no error within %ds, pinging again to be sure", key, limit)
@@ -200,6 +216,9 @@ local function Tick()
 				if Data.Has(key) then
 					ns.Debug("%s is online (no error)", key)
 					Data.SetStatus(key, "online")
+				elseif owner then
+					ns.Debug("%s is online as %s (no error)", owner, key)
+					ns.Alts.OnlineAs(owner, key)
 				end
 			end
 		end
@@ -225,12 +244,14 @@ local function Tick()
 	local key = NextFriend(now)
 	if not key then return end
 	lastCheck[key] = now
-	if Comm.Ping(key) then
-		pending[key] = now
-		Sent(key, now)
-		ns.Debug("ping %s", key)
+	-- (a friend on one of their shared characters: that one)
+	local target = ns.Alts and ns.Alts.PingTarget(key) or key
+	if Comm.Ping(target) then
+		pending[target] = now
+		Sent(target, now)
+		ns.Debug("ping %s", target)
 	else
-		confirming[key] = nil
+		confirming[target] = nil
 	end
 end
 

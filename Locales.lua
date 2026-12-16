@@ -209,6 +209,11 @@ if locale == "ptBR" then
 	L["Share my zone"] = "Compartilhar minha zona"
 	L["Tell friends who also use Old Friends List which zone you're in. Only people on your own list get it."] =
 		"Informa a sua zona aos amigos que também usam a Old Friends List. Só quem está na sua lista recebe."
+	L["Share my alts"] = "Compartilhar meus alts"
+	L["Share your other characters with friends on your list who also share theirs (both need Old Friends List). They see you online when you play an alt, and you see theirs."] =
+		"Compartilha seus outros personagens com os amigos da sua lista que também compartilham os deles (os dois precisam da Old Friends List). Eles veem você online quando você joga com um alt, e você vê os deles."
+	L["Online as %s"] = "Online como %s"
+	L["Alts: %s"] = "Alts: %s"
 	L["Check interval"] = "Intervalo de verificação"
 	L["How often each friend is checked. Lower is faster to notice logins; friends who use the addon are always instant."] =
 		"De quanto em quanto tempo cada amigo é verificado. Menor detecta entradas mais rápido; amigos que usam o addon são sempre instantâneos."
@@ -237,6 +242,7 @@ if locale == "ptBR" then
 	L["\"has gone offline\" messages"] = "avisos de offline"
 	L["login sound"] = "som ao entrar"
 	L["share your zone with friends who use the addon"] = "compartilha sua zona com amigos que usam o addon"
+	L["share your alts with friends who share theirs"] = "compartilha seus alts com amigos que compartilham os deles"
 	L["how often each friend is checked (15-300)"] = "de quanto em quanto tempo cada amigo é verificado (15-300)"
 	L["check one character now and print the result"] = "verifica um personagem agora e mostra o resultado"
 	L["offline friends in the lists"] = "amigos offline nas listas"
@@ -259,6 +265,7 @@ if locale == "ptBR" then
 	L["offline messages"] = "avisos de offline"
 	L["sound"] = "som"
 	L["share zone with friends"] = "compartilhar zona"
+	L["share alts"] = "compartilhar alts"
 	L["check interval"] = "intervalo"
 	L["key to open the list"] = "tecla para abrir a lista"
 	L["none (set one with /ofl config)"] = "nenhuma (defina com /ofl config)"
