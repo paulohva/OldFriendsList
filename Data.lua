@@ -250,9 +250,17 @@ end
 -- Status (set by Presence/Comm); fires STATUS_CHANGED(key, new, old)
 --------------------------------------------------------------------------------
 
-function Data.SetStatus(key, status)
+-- `alt`: the news came from one of their shared characters (Alts.lua). Without it, it's about the
+-- friend's own character: "online" means they left the alt, "offline" changes nothing while
+-- they're on one.
+function Data.SetStatus(key, status, alt)
 	local f = Data.Get(key)
 	if not f then return end
+	local Alts = ns.Alts
+	if not alt and Alts and Alts.onAlt[key] then
+		if status ~= "online" then return end
+		Alts.Back(key)
+	end
 	if status == "online" then f.lastSeen = time() end
 	local old = Data.status[key]
 	if old == status then return end

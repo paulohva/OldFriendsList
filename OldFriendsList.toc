@@ -15,6 +15,7 @@
 Core.lua
 Locales.lua
 Data.lua
+Alts.lua
 Guild.lua
 Notify.lua
 Comm.lua

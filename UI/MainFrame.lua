@@ -84,8 +84,13 @@ local function ChatLine(text)
 	DEFAULT_CHAT_FRAME:AddMessage(text, info and info.r or 1, info and info.g or 1, info and info.b or 0)
 end
 
+-- the character a friend is on: one of their shared characters when they play it (Alts.lua)
+local function Active(key)
+	return ns.Alts and ns.Alts.Active(key) or key
+end
+
 function Actions.Whisper(key)
-	local name = Data.Display(key)
+	local name = Data.Display(Active(key))
 	ChatLine(L["Click the name to whisper: %s"]:format(("|Hplayer:%s|h[%s]|h"):format(name, name)))
 end
 
@@ -203,7 +208,7 @@ end
 -- the whisper link's target for a friend (or a Battle.net friend only reachable through Battle.net)
 function UI.WhisperLinkTarget(key, bnet)
 	if bnet and not ns.BattleNet.Reachable(bnet) then return UI.BNetLinkTarget(bnet) end
-	return key and UI.PlayerLinkTarget(Data.Display(key)) or nil
+	return key and UI.PlayerLinkTarget(Data.Display(Active(key))) or nil
 end
 
 -- One hovered row at a time (highlight + tooltip), read from the mouse's position rather than
@@ -334,7 +339,7 @@ end
 
 function Actions.Invite(key)
 	local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
-	if invite then invite(Data.Display(key)) end
+	if invite then invite(Data.Display(Active(key))) end
 end
 
 -- a Battle.net whisper to a Battle.net friend (works across factions, realm types and regions):
@@ -352,7 +357,7 @@ end
 function Actions.CanInvite(key, online)
 	if online == nil then online = Data.status[key] == "online" end
 	if not online then return false, L["Offline"], "offline" end
-	if Presence.InGroup(key) then return false, L["Already in your group."], "ingroup" end
+	if Presence.InGroup(Active(key)) then return false, L["Already in your group."], "ingroup" end
 	if Safe.Call(IsInGroup) then
 		local raid = Safe.Call(IsInRaid)
 		local leader = Safe.Call(UnitIsGroupLeader, "player")
@@ -539,6 +544,12 @@ local function InfoLine(key, f)
 	local online = Data.status[key] == "online"
 	local who = Data.LevelClass(f)
 	local prefix = who and (who .. " - ") or ""
+	-- on one of their shared characters (Alts.lua): which one, and where
+	local alt = online and ns.Alts and ns.Alts.onAlt[key]
+	if alt then
+		local zone = ns.Alts.altInfo[key] and ns.Alts.altInfo[key].zone
+		return L["Online as %s"]:format(alt) .. (zone and (" - " .. zone) or "")
+	end
 	if online then
 		local zone = f.lastZone
 		if who and zone then return who .. " - " .. zone end
@@ -563,10 +574,18 @@ local function ShowTooltip(row)
 	local who = Data.LevelClass(f)
 	if who then GameTooltip:AddLine(who, 1, 1, 1) end
 	-- (short, like Blizzard's: online, the zone; offline, "Last online ..."; the note)
-	if online then
+	local alt = online and ns.Alts and ns.Alts.onAlt[key]
+	if alt then
+		local zone = ns.Alts.altInfo[key] and ns.Alts.altInfo[key].zone
+		GameTooltip:AddLine(L["Online as %s"]:format(alt) .. (zone and (" - " .. zone) or ""), 1, 1, 1)
+	elseif online then
 		if f.lastZone then GameTooltip:AddLine(f.lastZone, 1, 1, 1) end
 	else
 		GameTooltip:AddLine(Data.status[key] == nil and L["Checking..."] or Data.LastOnline(f.lastSeen), 0.6, 0.6, 0.6)
+	end
+	-- the characters they share with you
+	if type(f.alts) == "table" and #f.alts > 0 then
+		GameTooltip:AddLine(L["Alts: %s"]:format(table.concat(f.alts, ", ")), 0.6, 0.6, 0.6, true)
 	end
 	if f.note then
 		GameTooltip:AddLine(" ")
@@ -583,7 +602,7 @@ end
 --------------------------------------------------------------------------------
 
 function Actions.GuildInvite(key)
-	local name = Data.Display(key)
+	local name = Data.Display(Active(key))
 	UI.ShowDialog({
 		text = L["To invite %s to your guild, press Ctrl+C to copy the command and paste it in the chat (Enter, Ctrl+V, Enter)."]:format(name),
 		accept = G("CLOSE", "Close"),
@@ -610,6 +629,14 @@ local function OpenRowMenu(row)
 		AddGuildInvite(root, key, Data.status[key] == "online")
 		root:CreateButton(G("WHO", "Who"), function() Actions.Who(key) end)
 		root:CreateButton(G("SET_NOTE", "Set Note"), function() Actions.SetNote(key) end)
+		-- on one of their shared characters: that one on the list too, with a card of its own
+		local alt = ns.Alts and ns.Alts.onAlt[key]
+		if alt then
+			root:CreateButton(L["Add %s to Old Friends List"]:format(alt), function()
+				local info = ns.Alts.altInfo[key]
+				Actions.AddByName(alt, info and { class = info.class, level = info.level })
+			end)
+		end
 		-- (only with the option on: off, the item isn't there at all)
 		if ns.db.settings.chatHistory then
 			root:CreateButton(L["Chat History"], function() UI.ShowHistory(key) end)
