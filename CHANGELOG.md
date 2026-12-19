@@ -4,6 +4,13 @@ All notable changes to Old Friends List are listed here.
 
 ## Unreleased
 
+## 1.5.1
+
+- **Fix:** no more double login/logout lines for Battle.net friends: when the game already shows
+  its own Battle.net line in chat, Old Friends List doesn't repeat it. Its own line still shows
+  when the game says nothing (a character switch, a friend offline on Battle.net, or Battle.net
+  alerts turned off in your chat settings).
+
 ## 1.5.0
 
 - **New: share your alts** (off by default; Options > General > **Share my alts**). Friends on

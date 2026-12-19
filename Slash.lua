@@ -181,6 +181,9 @@ local function Diag()
 	Item("checks", Presence.PausedReason() and ("paused: " .. tostring(Presence.PausedReason())) or "running")
 	print("  " .. ns.Guild.Info())
 	print("  " .. ns.BattleNet.Info())
+	-- (1.5.1: our login/logout lines left out when the game already printed its Battle.net one)
+	print(("  game's Battle.net chat alerts: %s, our lines left out this session: %d"):format(
+		ns.Notify.GameShowsBNetLines() and "shown" or "hidden", ns.Notify.skipped))
 	-- how this client spells names (Forever: "First Last", maybe with a realm)
 	for _, unit in ipairs({ "player", "target" }) do
 		if UnitExists(unit) and UnitIsPlayer(unit) then
