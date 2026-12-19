@@ -49,6 +49,72 @@ local function Blizzard(name, count)
 	return nil
 end
 
+--------------------------------------------------------------------------------
+-- The game's own Battle.net lines (1.5.1). For a Battle.net friend logging in or out of their
+-- account, the game prints "[Account] (Character) has come online." / "[Account] has gone offline."
+-- (CHAT_MSG_BN_INLINE_TOAST_ALERT), in the chat windows that show Battle.net alerts. Then our line
+-- would be a duplicate: it's left out. A character switch (the account stays online), a friend
+-- offline on Battle.net, or those alerts off in the chat settings: the game says nothing, ours shows.
+--------------------------------------------------------------------------------
+
+local ANNOUNCE_WINDOW = 15   -- seconds: the game's line counts for ours this long
+local WAIT = 1               -- seconds a line about a Battle.net friend waits for the game's line
+local announced = {}         -- bnetAccountID -> { kind = "online" | "offline", at = GetTime() }
+Notify.skipped = 0           -- our lines left out this session (for /ofl diag)
+
+ns.On("CHAT_MSG_BN_INLINE_TOAST_ALERT", function(kind, ...)
+	kind = ns.Safe.Value(kind)
+	local id = ns.Safe.Value((select(12, ...)))   -- (the event's 13th argument)
+	if id == nil or (kind ~= "FRIEND_ONLINE" and kind ~= "FRIEND_OFFLINE") then return end
+	announced[id] = { kind = kind == "FRIEND_ONLINE" and "online" or "offline", at = GetTime() }
+end)
+
+-- does any chat window show the game's Battle.net alerts? (only reads its message groups)
+function Notify.GameShowsBNetLines()
+	for i = 1, NUM_CHAT_WINDOWS or 10 do
+		local frame = _G["ChatFrame" .. i]
+		if frame then
+			local ok, has
+			if frame.ContainsMessageGroup then
+				ok, has = pcall(frame.ContainsMessageGroup, frame, "BN_INLINE_TOAST_ALERT")
+			elseif ChatFrame_ContainsMessageGroup then
+				ok, has = pcall(ChatFrame_ContainsMessageGroup, frame, "BN_INLINE_TOAST_ALERT")
+			end
+			if ok and has then return true end
+		end
+	end
+	return false
+end
+
+-- did the game just print its own line for this Battle.net account?
+function Notify.GameAnnounced(id, kind)
+	local a = id ~= nil and announced[id]
+	return a and a.kind == kind and GetTime() - a.at <= ANNOUNCE_WINDOW and Notify.GameShowsBNetLines() or false
+end
+
+-- `show()` our line, unless the game prints its own for that Battle.net account (`id`): its line
+-- may come a moment after ours would, so ours waits for it
+local function UnlessGameSaid(id, kind, show)
+	if id == nil or not Notify.GameShowsBNetLines() then show() return end
+	local function Decide()
+		if Notify.GameAnnounced(id, kind) then
+			Notify.skipped = Notify.skipped + 1
+			ns.Debug("%s line left to the game's Battle.net alert", kind)
+			return
+		end
+		show()
+	end
+	if Notify.GameAnnounced(id, kind) then Decide() return end
+	C_Timer.After(WAIT, Decide)
+end
+Notify.UnlessGameSaid = UnlessGameSaid   -- (for tests)
+
+-- the Battle.net account of the character a friend on the list is on (Alts.lua), or nil
+local function AccountOf(key)
+	local BattleNet = ns.BattleNet
+	return BattleNet and BattleNet.AccountOf and BattleNet.AccountOf(ns.Alts and ns.Alts.onAlt[key] or key) or nil
+end
+
 -- the game's own "|Hplayer:%s|h[%s]|h has come online." (already in the client's language).
 -- A friend in your guild, with the game's guild member alert on, already gets that line
 -- and the game's sound: nothing from us then (there's no separate option for that sound).
@@ -71,6 +137,7 @@ function Notify.Online(key)
 		return
 	end
 	local alt = OnAlt(key)
+	local line
 	local blizzard = Blizzard("ERR_FRIEND_ONLINE_SS", 2)
 	if blizzard then
 		local f = Data.Get(key)
@@ -78,11 +145,14 @@ function Notify.Online(key)
 		local display = Data.Display(key)
 		if c and c.WrapTextInColorCode then display = c:WrapTextInColorCode(display) end
 		if alt then display = display .. " (" .. alt .. ")" end
-		SystemLine(blizzard:format(alt or key, display))
+		line = blizzard:format(alt or key, display)
 	else
-		SystemLine(ns.L["%s has come online."]:format(PlayerLink(key, alt)))
+		line = ns.L["%s has come online."]:format(PlayerLink(key, alt))
 	end
-	PlayOnlineSound()
+	UnlessGameSaid(AccountOf(key), "online", function()
+		SystemLine(line)
+		PlayOnlineSound()
+	end)
 end
 
 -- the game's own "%s has gone offline."
@@ -93,7 +163,8 @@ function Notify.Offline(key)
 		return
 	end
 	local blizzard = Blizzard("ERR_FRIEND_OFFLINE_S", 1)
-	SystemLine((blizzard or ns.L["%s has gone offline."]):format(PlayerLink(key, OnAlt(key))))
+	local line = (blizzard or ns.L["%s has gone offline."]):format(PlayerLink(key, OnAlt(key)))
+	UnlessGameSaid(AccountOf(key), "offline", function() SystemLine(line) end)
 end
 
 --------------------------------------------------------------------------------
@@ -139,15 +210,18 @@ function Notify.BNetOnline(entry)
 	else
 		line = ns.L["%s has come online."]:format(BNetLink(entry) .. (tag and (" " .. tag) or ""))
 	end
-	SystemLine(line)
-	PlayOnlineSound()
+	UnlessGameSaid(entry.bnetAccountID, "online", function()
+		SystemLine(line)
+		PlayOnlineSound()
+	end)
 end
 
 function Notify.BNetOffline(entry)
 	if not BNetAllowed(entry, "notifyOffline") then return end
 	local tag = BNetTag(entry)
 	local blizzard = Blizzard("ERR_FRIEND_OFFLINE_S", 1)
-	SystemLine((blizzard or ns.L["%s has gone offline."]):format(BNetLink(entry) .. (tag and (" " .. tag) or "")))
+	local line = (blizzard or ns.L["%s has gone offline."]):format(BNetLink(entry) .. (tag and (" " .. tag) or ""))
+	UnlessGameSaid(entry.bnetAccountID, "offline", function() SystemLine(line) end)
 end
 
 -- after the first full check: from now on, logins and logouts are announced one by one

@@ -16,6 +16,8 @@ ns.BattleNet = BattleNet
 
 local online = {}     -- key -> entry: characters of Battle.net friends online in this game now
 local elsewhere = {}  -- the same, in another region (never Old Friends: names repeat across regions)
+local recent = {}     -- key -> { id = bnetAccountID, at = GetTime() }: characters that just left Battle.net
+local RECENT_TIME = 60
 local UPDATE_DELAY = 0.5
 
 -- class file ("WARRIOR") from the class name the friend's game reports (in the game's language)
@@ -169,6 +171,14 @@ local function Update(indices)
 	end
 	primed = true
 	elsewhere = far
+	-- (the new reading first: the lines for Old Friends coming online below look their account up)
+	local before = online
+	online = found
+	local now = GetTime()
+	for key, e in pairs(before) do
+		if not found[key] then recent[key] = { id = e.bnetAccountID, at = now } end
+	end
+	for key in pairs(found) do recent[key] = nil end
 	local Presence = ns.Presence
 	-- Old Friends seen through Battle.net: online now, with what their game says
 	for key, e in pairs(found) do
@@ -179,10 +189,9 @@ local function Update(indices)
 		end
 	end
 	-- gone from Battle.net (logged off, or another character): ask about them at once
-	for key in pairs(online) do
+	for key in pairs(before) do
 		if not found[key] and Data.Has(key) and Presence then Presence.CheckSoon(key) end
 	end
-	online = found
 	ns.Fire("BNET_CHANGED")
 end
 
@@ -220,6 +229,16 @@ ns.Listen("FRIENDS_CHANGED", function(_, what) if what == "added" then UpdateSoo
 -- the Battle.net friend on this character right now, or nil
 function BattleNet.Get(key)
 	return key and online[key]
+end
+
+-- the Battle.net account a character is on, or was on until a moment ago (Notify: did the game
+-- already announce it?), or nil
+function BattleNet.AccountOf(key)
+	local e = key and online[key]
+	if e then return e.bnetAccountID end
+	local r = key and recent[key]
+	if r and GetTime() - r.at <= RECENT_TIME then return r.id end
+	return nil
 end
 
 -- a Battle.net friend's character shown in the separate window (this region or another), or nil
