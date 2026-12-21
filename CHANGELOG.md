@@ -4,6 +4,11 @@ All notable changes to Old Friends List are listed here.
 
 ## Unreleased
 
+## 1.5.2
+
+- **Fix:** with Old Friends List in the Social window, a Battle.net friend's tooltip could pop up
+  over the world after you closed the window, when the mouse passed where their card had been.
+
 ## 1.5.1
 
 - **Fix:** no more double login/logout lines for Battle.net friends: when the game already shows

@@ -823,6 +823,25 @@ local function BuildControllerList()
 	section:Hide()
 end
 
+-- is `frame` in the friends list (Blizzard's cards, ours)?
+local function InFriendsList(frame)
+	for _ = 1, 12 do
+		if not frame then return false end
+		if frame == list then return true end
+		frame = frame.GetParent and frame:GetParent()
+	end
+	return false
+end
+
+-- The game sometimes keeps giving the mouse to a card of the friends list after the window closed
+-- (seen with Blizzard's cards inside our scroll box): its tooltip then shows over the world, at the
+-- spot where the card was. A tooltip whose owner there is out of sight goes at once.
+local function DropHiddenOwnerTooltip(tip)
+	local owner = tip:GetOwner()
+	if not owner or (owner.IsForbidden and owner:IsForbidden()) or not owner.IsVisible then return end
+	if not owner:IsVisible() and InFriendsList(owner) then tip:Hide() end
+end
+
 local function Install()
 	if installed or failed then return end
 	local social = _G["SocialUIFrame"]
@@ -854,7 +873,13 @@ local function Install()
 			if not ok then ns.QuietError("social section", err) end
 		end)
 		-- closing the window (or leaving the friends tab) clears our selection
-		list:HookScript("OnHide", function() SetSelectedKey(nil) end)
+		list:HookScript("OnHide", function()
+			SetSelectedKey(nil)
+			-- (closed with the mouse on a card: its tooltip goes too)
+			if GameTooltip:IsShown() then DropHiddenOwnerTooltip(GameTooltip) end
+		end)
+		-- (secure post-hook on the tooltip's Show: one owner check, and only a hidden one is looked into)
+		hooksecurefunc(GameTooltip, "Show", DropHiddenOwnerTooltip)
 		-- a card of Blizzard's selected: ours isn't anymore (secure post-hook)
 		local behavior = list.selectionBehavior
 		if behavior and type(behavior.ToggleSelect) == "function" then
